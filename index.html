@@ -1,7 +1,3 @@
-Versión 13
-KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqueda>nuevo basemap CN-SNMD>mas display de datos en brigadas
-
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -428,7 +424,7 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
             const m = Math.floor(minFloat);
             const s = (minFloat - m) * 60;
             const hemi = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
-            return `d°{String(m).padStart(2,'0')}'s.toFixed(1).padStart(4,'0')"{hemi}`;
+            return `${d}°${String(m).padStart(2,'0')}'${s.toFixed(1).padStart(4,'0')}"${hemi}`;
         }
 
         // ==================== PARSER DE COORDENADAS ====================
@@ -437,7 +433,6 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
             const str = input.trim();
 
             // Formato decimal con coma, espacio o tabulador
-            // Ej: "25.442, -105.312" | "22.76482 -104.69747" | "22.76482\t-104.69747"
             const decimalMatch = str.match(/^([+-]?\d+(?:\.\d+)?)[\s,\t]+([+-]?\d+(?:\.\d+)?)$/);
             if (decimalMatch) {
                 const lat = parseFloat(decimalMatch[1]);
@@ -448,7 +443,6 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
             }
 
             // DMS con símbolos y hemisferio
-            // Ej: 22°45'53.4"N 104°41'50.9"W
             const dmsSymbolMatch = str.match(
                 /(\d+)[°º]\s*(\d+)['′]\s*(\d+(?:\.\d+)?)["″]\s*([NS])\s+(\d+)[°º]\s*(\d+)['′]\s*(\d+(?:\.\d+)?)["″]\s*([EW])/i
             );
@@ -473,7 +467,6 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
             }
 
             // DMS plano con coma
-            // Ej: "22 45 53.4, -104 41 50.9"
             const dmsCommaMatch = str.match(
                 /^([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)\s*,\s*([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)$/
             );
@@ -495,8 +488,7 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
                 }
             }
 
-            // NUEVO: DMS plano separado por espacio, sin coma, con signo negativo en longitud
-            // Ej: "23 46 56.2 -105 20 31.1"
+            // DMS plano separado por espacio, sin coma
             const dmsSpaceMatch = str.match(
                 /^([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)\s+([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)$/
             );
@@ -530,7 +522,7 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
                         <div class="layer-item" style="flex-wrap: wrap;">
                             <div class="layer-main">
                                 <input type="checkbox" class="layer-checkbox brigadas-main-checkbox"
-                                       data-url="layer.url"data-type="{layer.type}" data-isbrigadas="true"
+                                       data-url="${layer.url}" data-type="${layer.type}" data-isbrigadas="true"
                                        id="chk_${layer.name.replace(/\s/g, '_')}">
                                 <span class="layer-name">${layer.name}</span>
                                 <button class="submenu-toggle" id="brigadasToggle">▶</button>
@@ -551,8 +543,8 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
                     <div class="layer-item">
                         <div class="layer-color" style="background:${layer.color}"></div>
                         <input type="checkbox" class="layer-checkbox"
-                               data-url="layer.url"data-color="{layer.color}" data-type="${layer.type}"
-                               data-cluster="layer.cluster||false"data-islocalidades="{layer.isLocalidades || false}"
+                               data-url="${layer.url}" data-color="${layer.color}" data-type="${layer.type}"
+                               data-cluster="${layer.cluster || false}" data-islocalidades="${layer.isLocalidades || false}"
                                id="chk_${layer.name.replace(/\s/g, '_')}">
                         <label class="layer-name" for="chk_${layer.name.replace(/\s/g, '_')}">${layer.name}</label>
                     </div>`;
@@ -663,7 +655,7 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
                     const lat = layer.getLatLng().lat;
                     const lng = layer.getLatLng().lng;
 
-                    layer.bindTooltip(`nombre({rawTipo})`, {
+                    layer.bindTooltip(`${nombre} (${rawTipo})`, {
                         permanent: false, direction: 'top',
                         className: 'localidad-tooltip', offset: [0, -10]
                     });
@@ -1200,7 +1192,6 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
                 if (searchMarker) map.removeLayer(searchMarker);
                 searchMarker = L.marker([parsed.lat, parsed.lng], { icon: crossIcon }).addTo(map);
 
-                // Mostrar AMBAS representaciones: decimal y GMS
                 const decStr = `${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)}`;
                 const dmsStr = `${toDMS(parsed.lat, true)} ${toDMS(parsed.lng, false)}`;
                 searchMarker.bindPopup(
@@ -1210,8 +1201,6 @@ KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqu
                         <strong>GMS:</strong> ${dmsStr}
                     </div>`
                 ).openPopup();
-
-                // NO se modifica el input (se conserva lo que escribió el usuario)
             } else {
                 alert('Formato no reconocido.\n\nFormatos aceptados:\n• 25.442, -105.312\n• 22.76482 -104.69747\n• 22.76482\t-104.69747\n• 22°45\'53.4"N 104°41\'50.9"W\n• 22 45 53.4, -104 41 50.9\n• 23 46 56.2 -105 20 31.1');
             }
