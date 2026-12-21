@@ -1,4 +1,6 @@
-Versión 12
+Versión 13
+KML>bug de localidades arreglado> sin textos innecesarios>más formatos de busqueda>nuevo basemap CN-SNMD>mas display de datos en brigadas
+
 
 <!DOCTYPE html>
 <html lang="es">
@@ -10,562 +12,269 @@ Versión 12
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
-        
-        body {
-            height: 100vh;
-            width: 100vw;
-            overflow: hidden;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-            position: relative;
-        }
-        
-        #map {
-            height: 100%;
-            width: 100%;
-            background: #e9ecef;
-        }
-        
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { height: 100vh; width: 100vw; overflow: hidden; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; position: relative; }
+        #map { height: 100%; width: 100%; background: #e9ecef; }
+
+        .content::-webkit-scrollbar,
+        .layers-grid::-webkit-scrollbar,
+        #activeList::-webkit-scrollbar { width: 10px; }
+        .content::-webkit-scrollbar-track,
+        .layers-grid::-webkit-scrollbar-track,
+        #activeList::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+        .content::-webkit-scrollbar-thumb,
+        .layers-grid::-webkit-scrollbar-thumb,
+        #activeList::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
+        .content::-webkit-scrollbar-thumb:hover,
+        .layers-grid::-webkit-scrollbar-thumb:hover,
+        #activeList::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .content, .layers-grid, #activeList { scrollbar-width: thin; scrollbar-color: #94a3b8 #f1f5f9; }
+
         .fab {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            z-index: 1002;
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            background: #1a73e8;
-            border: none;
+            position: fixed; bottom: 20px; right: 20px; z-index: 1002;
+            width: 52px; height: 52px; border-radius: 50%;
+            background: #1a73e8; border: none;
             box-shadow: 0 2px 12px rgba(0,0,0,0.2);
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            color: white;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; color: white;
         }
-        
-        .fab:hover {
-            transform: scale(1.05);
-            background: #1557b0;
-        }
-        
+        .fab:hover { transform: scale(1.05); background: #1557b0; }
+
         .panel {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: white;
-            border-radius: 20px 20px 0 0;
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white; border-radius: 20px 20px 0 0;
             box-shadow: 0 -2px 12px rgba(0,0,0,0.1);
             z-index: 1001;
             transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
             max-height: 85vh;
-            display: flex;
-            flex-direction: column;
+            display: flex; flex-direction: column;
             will-change: transform;
         }
-        
-        .panel.collapsed {
-            transform: translateY(calc(100% - 56px));
-        }
-        
-        .panel.half {
-            transform: translateY(calc(100% - 45%));
-        }
-        
-        .panel.expanded {
-            transform: translateY(0);
-        }
-        
+        .panel.collapsed { transform: translateY(calc(100% - 56px)); }
+        .panel.half      { transform: translateY(calc(100% - 45%)); }
+        .panel.expanded  { transform: translateY(0); }
+
         .handle {
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: grab;
-            flex-shrink: 0;
-            position: relative;
-            user-select: none;
-            background: white;
-            border-radius: 20px 20px 0 0;
+            height: 40px; display: flex; align-items: center; justify-content: center;
+            cursor: grab; flex-shrink: 0; position: relative; user-select: none;
+            background: white; border-radius: 20px 20px 0 0;
         }
-        
-        .handle:active {
-            cursor: grabbing;
-        }
-        
-        .handle-bar {
-            width: 40px;
-            height: 4px;
-            background: #cbd5e1;
-            border-radius: 2px;
-            transition: all 0.2s;
-        }
-        
-        .panel.half .handle-bar,
-        .panel.expanded .handle-bar {
-            width: 60px;
-            background: #1a73e8;
-        }
-        
+        .handle:active { cursor: grabbing; }
+        .handle-bar { width: 40px; height: 4px; background: #cbd5e1; border-radius: 2px; transition: all 0.2s; }
+        .panel.half .handle-bar, .panel.expanded .handle-bar { width: 60px; background: #1a73e8; }
+
         .panel-title {
-            text-align: center;
-            padding: 8px 0 4px;
-            font-weight: 600;
-            color: #1a73e8;
-            font-size: 14px;
-            border-bottom: 1px solid #eef2ff;
-            flex-shrink: 0;
+            text-align: center; padding: 8px 0 4px; font-weight: 600;
+            color: #1a73e8; font-size: 14px;
+            border-bottom: 1px solid #eef2ff; flex-shrink: 0;
         }
-        
-        .content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 14px;
-            -webkit-overflow-scrolling: touch;
-        }
-        
-        .section {
-            margin-bottom: 20px;
-        }
-        
+        .content { flex: 1; overflow-y: auto; padding: 14px; -webkit-overflow-scrolling: touch; }
+        .section { margin-bottom: 20px; }
         .section-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: #0f172a;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 6px;
+            font-size: 14px; font-weight: 600; color: #0f172a;
+            margin-bottom: 10px; display: flex; justify-content: space-between;
+            align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;
         }
-        
-        .base-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-        }
-        
+
+        .base-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
         .base-btn {
-            padding: 8px 4px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: white;
-            font-size: 11px;
-            cursor: pointer;
-            transition: all 0.15s;
-            text-align: center;
-            font-weight:500;
+            padding: 8px 4px; border: 1px solid #e2e8f0; border-radius: 10px;
+            background: white; font-size: 11px; cursor: pointer;
+            transition: all 0.15s; text-align: center; font-weight: 500;
         }
-        
-        .base-btn:hover {
-            background: #f8fafc;
-            border-color: #1a73e8;
-        }
-        
-        .base-btn.active {
-            border-color: #1a73e8;
-            background: #eef2ff;
-            color: #1a73e8;
-        }
-        
-        .search-box {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        
+        .base-btn:hover { background: #f8fafc; border-color: #1a73e8; }
+        .base-btn.active { border-color: #1a73e8; background: #eef2ff; color: #1a73e8; }
+
+        .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
         .search-box input {
-            flex: 1;
-            padding: 10px 12px;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            font-size: 14px;
-            background: #f8fafc;
+            flex: 1; padding: 10px 12px; border: 1px solid #e2e8f0;
+            border-radius: 12px; font-size: 14px; background: #f8fafc;
         }
-        
-        .search-box input:focus {
-            outline: none;
-            border-color: #1a73e8;
-            background: white;
-        }
-        
-        .btn {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 12px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        
-        .btn-primary {
-            background: #1a73e8;
-            color: white;
-        }
-        
-        .btn-success {
-            background: #10b981;
-            color: white;
-        }
-        
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: 12px;
-        }
-        
-        .history-list {
-            max-height: 250px;
-            overflow-y: auto;
-        }
-        
-        .history-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 8px;
-            border-bottom: 1px solid #f1f5f9;
-            cursor: pointer;
-            transition: background 0.1s;
-        }
-        
-        .history-item:hover {
-            background: #f8fafc;
-        }
-        
-        .history-info {
-            flex: 1;
-            min-width: 0;
-        }
-        
-        .history-label {
-            font-size: 13px;
-            font-weight: 500;
-            color: #0f172a;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
-        .history-coords {
-            font-size: 10px;
-            color: #64748b;
-            font-family: monospace;
-            margin-top: 2px;
-        }
-        
-        .history-actions {
-            display: flex;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        
-        .icon-btn {
-            background: none;
-            border: none;
-            padding: 6px 8px;
-            cursor: pointer;
-            font-size: 14px;
-            border-radius: 8px;
-            transition: background 0.1s;
-        }
-        
-        .icon-btn:hover {
-            background: #e2e8f0;
-        }
-        
-        .edit-label-input {
-            flex: 1;
-            padding: 6px 8px;
-            border: 1px solid #1a73e8;
-            border-radius: 10px;
-            font-size: 12px;
-            background: white;
-        }
-        
-        .empty-history {
-            text-align: center;
-            padding: 20px;
-            color: #94a3b8;
-            font-size: 13px;
-        }
-        
-        .layers-grid {
-            max-height: 350px;
-            overflow-y: auto;
-        }
-        
-        .layer-item {
-            display: flex;
-            align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px solid #f1f5f9;
-        }
-        
-        .layer-main {
-            display: flex;
-            align-items: center;
-            width: 100%;
-        }
-        
-        .layer-color {
-            width: 12px;
-            height: 12px;
-            border-radius: 3px;
-            margin-right: 10px;
-            flex-shrink: 0;
-        }
-        
-        .layer-name {
-            flex: 1;
-            font-size: 13px;
-            font-weight: 500;
-        }
-        
-        .layer-checkbox {
-            margin-right: 10px;
-            width: 18px;
-            height: 18px;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        
+        .search-box input:focus { outline: none; border-color: #1a73e8; background: white; }
+
+        .btn { padding: 10px 16px; border: none; border-radius: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        .layers-grid { max-height: 350px; overflow-y: auto; }
+        .layer-item { display: flex; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+        .layer-main { display: flex; align-items: center; width: 100%; }
+        .layer-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 10px; flex-shrink: 0; }
+        .layer-name { flex: 1; font-size: 13px; font-weight: 500; }
+        .layer-checkbox { margin-right: 10px; width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+
         .submenu-toggle {
-            background: none;
-            border: none;
-            font-size: 16px;
-            cursor: pointer;
-            padding: 4px 8px;
-            color: #64748b;
-            transition: transform 0.2s;
+            background: none; border: none; font-size: 16px; cursor: pointer;
+            padding: 4px 8px; color: #64748b; transition: transform 0.2s;
         }
-        
-        .submenu-toggle.expanded {
-            transform: rotate(90deg);
+        .submenu-toggle.expanded { transform: rotate(90deg); }
+        .submenu { margin-left: 40px; padding: 5px 0; border-left: 2px solid #e2e8f0; display: none; }
+        .submenu.show { display: block; }
+
+        .brigada-type-item { display: flex; align-items: center; padding: 6px 0 6px 12px; border-bottom: 1px solid #f8fafc; }
+        .brigada-type-color { width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; flex-shrink: 0; }
+        .brigada-type-name { flex: 1; font-size: 12px; }
+        .brigada-type-checkbox { margin-right: 8px; width: 16px; height: 16px; cursor: pointer; }
+        .select-all-types {
+            font-size: 11px; color: #1a73e8; background: none;
+            border: 1px solid #1a73e8; padding: 4px 8px; border-radius: 12px;
+            cursor: pointer; margin-left: 12px; margin-top: 5px;
         }
-        
-        .submenu {
-            margin-left: 40px;
-            padding: 5px 0;
-            border-left: 2px solid #e2e8f0;
+
+        .active-layer {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px;
+        }
+        .remove-layer {
+            background: none; border: none; color: #ef4444; cursor: pointer;
+            font-size: 16px; padding: 4px 8px; border-radius: 6px;
+        }
+        .remove-layer:hover { background: #fee2e2; }
+
+        .error { color: #ef4444; font-size: 11px; margin-top: 6px; }
+        .spinner {
+            width: 14px; height: 14px; border: 2px solid #e2e8f0;
+            border-top-color: #1a73e8; border-radius: 50%;
+            animation: spin 0.6s linear infinite; display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .location-marker {
+            background: #1a73e8; border: 2px solid white; border-radius: 50%;
+            width: 16px; height: 16px; box-shadow: 0 0 0 2px rgba(26,115,232,0.3);
+        }
+        .localidad-tooltip {
+            font-size: 10px; font-weight: bold; background: rgba(255,255,255,0.95);
+            border: 1px solid #ff0000; color: #000; padding: 2px 5px; border-radius: 4px;
+        }
+        .localidad-etiqueta {
+            background: transparent; border: none; font-size: 10px; font-weight: bold;
+            color: #000; text-shadow: 1px 1px 0 white, -1px -1px 0 white, 1px -1px 0 white, -1px 1px 0 white;
+            white-space: nowrap;
+        }
+        .brigada-etiqueta {
+            background: transparent; border: none; font-size: 13px; font-weight: bold;
+            color: #000; text-shadow: 2px 2px 0 white, -2px -2px 0 white, 2px -2px 0 white, -2px 2px 0 white;
+            white-space: nowrap;
+        }
+        .brigada-marker-shadow { filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.4)); transition: filter 0.2s; }
+        .brigada-marker-shadow:hover { filter: drop-shadow(3px 3px 6px rgba(0,0,0,0.5)); }
+
+        .search-marker-cross { display: flex; align-items: center; justify-content: center; }
+
+        .kml-box { display: flex; flex-direction: column; gap: 8px; }
+        .kml-box input[type="file"] { font-size: 12px; }
+        .kml-box input[type="text"] {
+            padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 10px;
+            font-size: 13px; background: #f8fafc;
+        }
+        .kml-box input[type="text"]:focus { outline: none; border-color: #1a73e8; background: white; }
+
+        .hamburger-btn {
             display: none;
+            position: fixed; top: 14px; left: 14px; z-index: 1100;
+            width: 48px; height: 48px; border-radius: 12px;
+            background: #1a73e8; color: white; border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+            cursor: pointer; font-size: 22px;
+            align-items: center; justify-content: center;
+            transition: background 0.2s, transform 0.2s;
         }
-        
-        .submenu.show {
-            display: block;
+        .hamburger-btn:hover { background: #1557b0; transform: scale(1.05); }
+
+        .side-panel {
+            display: none;
+            position: fixed; top: 0; left: 0; bottom: 0;
+            width: 380px; max-width: 85vw;
+            background: white;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.12);
+            z-index: 1050;
+            flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            transform: translateX(-100%);
         }
-        
-        .brigada-type-item {
-            display: flex;
-            align-items: center;
-            padding: 6px 0 6px 12px;
-            border-bottom: 1px solid #f8fafc;
-        }
-        
-        .brigada-type-color {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            margin-right: 8px;
+        .side-panel.open { transform: translateX(0); }
+        .side-panel .side-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px;
+            background: #1a73e8; color: white;
+            font-weight: 600; font-size: 16px;
             flex-shrink: 0;
         }
-        
-        .brigada-type-name {
-            flex: 1;
-            font-size: 12px;
+        .side-panel .close-side {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            width: 32px; height: 32px; border-radius: 8px;
+            cursor: pointer; font-size: 18px;
+            display: flex; align-items: center; justify-content: center;
         }
-        
-        .brigada-type-checkbox {
-            margin-right: 8px;
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
+        .side-panel .close-side:hover { background: rgba(255,255,255,0.35); }
+        .side-panel .content { flex: 1; overflow-y: auto; padding: 16px; }
+
+        @media (min-width: 768px) {
+            .leaflet-top.leaflet-left { top: 70px; left: 14px; }
         }
-        
-        .select-all-types {
-            font-size: 11px;
-            color: #1a73e8;
-            background: none;
-            border: 1px solid #1a73e8;
-            padding: 4px 8px;
-            border-radius: 12px;
-            cursor: pointer;
-            margin-left: 12px;
-            margin-top: 5px;
+
+        @media (min-width: 768px) {
+            .panel { display: none; }
+            .fab { display: none; }
+            .hamburger-btn { display: flex; }
+            .side-panel { display: flex; }
+
+            .section-title { font-size: 15px; }
+            .search-box input { font-size: 15px; padding: 11px 14px; }
+            .btn { padding: 11px 18px; font-size: 14px; }
+            .btn-sm { padding: 8px 14px; font-size: 13px; }
+            .base-btn { padding: 10px 6px; font-size: 13px; border-radius: 12px; }
+            .layer-name { font-size: 14px; }
+            .layer-checkbox { width: 20px; height: 20px; }
+            .brigada-type-name { font-size: 13px; }
+            .brigada-type-checkbox { width: 18px; height: 18px; }
+            .active-layer { font-size: 14px; padding: 8px 0; }
+            .remove-layer { font-size: 18px; }
+            .kml-box input[type="text"] { font-size: 14px; padding: 10px 12px; }
+            .kml-box input[type="file"] { font-size: 13px; }
+            .select-all-types { font-size: 12px; padding: 6px 10px; }
+            .content { padding: 18px; }
         }
-        
-        .diagnostic-btn {
-            font-size: 10px;
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            padding: 2px 6px;
-            border-radius: 10px;
-            cursor: pointer;
-            margin-left: 8px;
-        }
-        
-        .active-layer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 6px 0;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 13px;
-        }
-        
-        .remove-layer {
-            background: none;
-            border: none;
-            color: #ef4444;
-            cursor: pointer;
-            font-size: 16px;
-            padding: 4px 8px;
-            border-radius: 6px;
-        }
-        
-        .remove-layer:hover {
-            background: #fee2e2;
-        }
-        
-        .error {
-            color: #ef4444;
-            font-size: 11px;
-            margin-top: 6px;
-        }
-        
-        .spinner {
-            width: 14px;
-            height: 14px;
-            border: 2px solid #e2e8f0;
-            border-top-color: #1a73e8;
-            border-radius: 50%;
-            animation: spin 0.6s linear infinite;
-            display: inline-block;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .location-marker {
-            background: #1a73e8;
-            border: 2px solid white;
-            border-radius: 50%;
-            width: 16px;
-            height: 16px;
-            box-shadow: 0 0 0 2px rgba(26,115,232,0.3);
-        }
-        
-        .localidad-tooltip {
-            font-size: 10px;
-            font-weight: bold;
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid #ff0000;
-            color: #000;
-            padding: 2px 5px;
-            border-radius: 4px;
-        }
-        
-        .localidad-etiqueta {
-            background: transparent;
-            border: none;
-            font-size: 10px;
-            font-weight: bold;
-            color: #000;
-            text-shadow: 1px 1px 0 white, -1px -1px 0 white, 1px -1px 0 white, -1px 1px 0 white;
-            white-space: nowrap;
-        }
-        
-        .brigada-etiqueta {
-            background: transparent;
-            border: none;
-            font-size: 13px;
-            font-weight: bold;
-            color: #000;
-            text-shadow: 2px 2px 0 white, -2px -2px 0 white, 2px -2px 0 white, -2px 2px 0 white;
-            white-space: nowrap;
-        }
-        
-        .brigada-marker-shadow {
-            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.4));
-            transition: filter 0.2s;
-        }
-        
-        .brigada-marker-shadow:hover {
-            filter: drop-shadow(3px 3px 6px rgba(0,0,0,0.5));
-        }
-        
-        .mt-2 { margin-top: 8px; }
-        
-        .info-text {
-            font-size: 12px;
-            color: #475569;
-            line-height: 1.5;
-        }
-        
-        .search-marker-cross {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
+
         @media (max-width: 640px) {
-            .fab {
-                bottom: 16px;
-                right: 16px;
-                width: 48px;
-                height: 48px;
-                font-size: 22px;
-            }
-            
-            .base-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 8px;
-            }
+            .fab { bottom: 16px; right: 16px; width: 48px; height: 48px; font-size: 22px; }
+            .base-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
         }
     </style>
 </head>
 <body>
     <div id="map"></div>
-    
+
+    <button class="hamburger-btn" id="hamburgerBtn" title="Menú">☰</button>
     <button class="fab" id="fabBtn">🗺️</button>
-    
+
     <div class="panel collapsed" id="panel">
         <div class="handle" id="handle">
             <div class="handle-bar"></div>
         </div>
-        
         <div class="panel-title">🌎 Geoportal Durango</div>
-        
-        <div class="content">
-            <!-- SECCIÓN 1: LUGARES -->
+        <div class="content" id="mobileContent"></div>
+    </div>
+
+    <div class="side-panel" id="sidePanel">
+        <div class="side-header">
+            <span>🌎 Geoportal Durango</span>
+            <button class="close-side" id="closeSideBtn">✕</button>
+        </div>
+        <div class="content" id="sideContent">
             <div class="section">
                 <div class="section-title">📍 Buscar coordenadas</div>
                 <div class="search-box">
-                    <input type="text" id="coordInput" placeholder="Ej: 24.8295, -104.8555">
+                    <input type="text" id="coordInput" placeholder="Ej: 22.76482 -104.69747">
                     <button class="btn btn-primary btn-sm" id="searchBtn">Buscar</button>
                 </div>
                 <button class="btn btn-success" id="myLocationBtn" style="width:100%; margin-bottom:12px;">📍 Mi ubicación actual</button>
                 <div id="locationError" class="error" style="display:none"></div>
             </div>
-            
-            <div class="section">
-                <div class="section-title">
-                    <span>📌 Mis lugares guardados (25)</span>
-                    <button id="clearAllBtn" style="background:#fee2e2; color:#dc2626; border:none; padding:4px 12px; border-radius:20px; font-size:12px; cursor:pointer;">Limpiar</button>
-                </div>
-                <div id="historyList" class="history-list"></div>
-            </div>
-            
-            <!-- SECCIÓN 2: CAPAS -->
+
             <div class="section">
                 <div class="section-title">🗺️ Mapas Base</div>
                 <div class="base-grid" id="baseGrid">
@@ -573,88 +282,94 @@ Versión 12
                     <button class="base-btn" data-base="google">🛰️ Google</button>
                     <button class="base-btn" data-base="esri">📡 Esri</button>
                     <button class="base-btn" data-base="relieve">⛰️ Relieve</button>
+                    <button class="base-btn" data-base="topo">🗺️ Topo</button>
                 </div>
             </div>
-            
+
             <div class="section">
                 <div class="section-title">📁 Capas Temáticas</div>
                 <div class="layers-grid" id="layersList"></div>
                 <div id="layerError" class="error" style="display:none"></div>
             </div>
-            
+
+            <div class="section">
+                <div class="section-title">🌐 Añadir capa KML</div>
+                <div class="kml-box">
+                    <input type="file" id="kmlFileInput" accept=".kml,.kmz">
+                    <input type="text" id="kmlUrlInput" placeholder="O pega una URL .kml / .kmz">
+                    <button class="btn btn-primary btn-sm" id="kmlUrlBtn">Cargar desde URL</button>
+                    <div id="kmlError" class="error" style="display:none"></div>
+                </div>
+            </div>
+
             <div class="section">
                 <div class="section-title">✅ Capas Activas</div>
                 <div id="activeList"></div>
             </div>
-            
-            <!-- SECCIÓN 3: HERRAMIENTAS -->
+
             <div class="section">
                 <button class="btn btn-primary" id="saveConfigBtn" style="width:100%">💾 Guardar configuración</button>
-                <button class="btn btn-sm" id="diagnosticBtn" style="width:100%; margin-top:8px; background:#f1f5f9;">🔍 Diagnosticar tipos de brigada</button>
-            </div>
-            
-            <div class="section">
-                <div class="section-title">ℹ️ Acerca de</div>
-                <p class="info-text">
-                    <strong>Geoportal Estado de Durango</strong><br>
-                    • 4 mapas base disponibles<br>
-                    • 8 capas temáticas<br>
-                    • Guarda hasta 25 ubicaciones<br>
-                    • Brigadas clasificadas por tipo y color
-                </p>
             </div>
         </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mapbox/togeojson@0.16.0/togeojson.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script>
         // ==================== MAPA ====================
         const map = L.map('map').setView([24.8295, -104.8555], 7);
-        
+
         // ==================== MAPAS BASE ====================
         const baseMaps = {
             osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap',
-                maxZoom: 19
+                attribution: '© OpenStreetMap', maxZoom: 19
             }),
             google: L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
-                attribution: '© Google',
-                subdomains: ['mt0','mt1','mt2','mt3'],
-                maxZoom: 20
+                attribution: '© Google', subdomains: ['mt0','mt1','mt2','mt3'], maxZoom: 20
             }),
             esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                attribution: '© Esri',
-                maxZoom: 17
+                attribution: '© Esri', maxZoom: 17
             }),
             relieve: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', {
-                attribution: '© Esri',
-                maxZoom: 13
+                attribution: '© Esri', maxZoom: 13
+            }),
+            topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenTopoMap (CC-BY-SA)', maxZoom: 17, subdomains: ['a','b','c']
             })
         };
-        
+
+        let currentBaseLayer = baseMaps.osm;
         baseMaps.osm.addTo(map);
-        
-        // ==================== CONTROL DE UBICACIÓN ====================
-        const locationControl = L.control({ position: 'topright' });
+
+        baseMaps.osm.on('tileerror', function() {
+            if (currentBaseLayer === baseMaps.osm) {
+                console.warn('⚠️ OSM falló (posible bloqueo 403). Cambiando a Esri...');
+                map.removeLayer(baseMaps.osm);
+                baseMaps.esri.addTo(map);
+                currentBaseLayer = baseMaps.esri;
+                document.querySelectorAll('.base-btn').forEach(b => b.classList.remove('active'));
+                const esriBtn = document.querySelector('.base-btn[data-base="esri"]');
+                if (esriBtn) esriBtn.classList.add('active');
+            }
+        });
+
+        // ==================== CONTROL UBICACIÓN ====================
+        const locationControl = L.control({ position: 'bottomright' });
         locationControl.onAdd = () => {
             const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
             div.innerHTML = '<a href="#" style="background:white; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:8px; font-size:18px; box-shadow:0 2px 6px rgba(0,0,0,0.2); cursor:pointer;">📍</a>';
-            div.onclick = () => getMyLocation();
+            div.onclick = (e) => { e.preventDefault(); getMyLocation(); };
             return div;
         };
         locationControl.addTo(map);
-        
-        // ==================== COLORES POR TIPO DE BRIGADA ====================
+
+        // ==================== BRIGADAS ====================
         const brigadaColors = {
-            'M4': '#FFD700',           // Amarillo brillante
-            'SRNMA': '#FF0000',         // Rojo brillante
-            'PF3': '#006400',           // Verde oscuro
-            'BBC': '#808080',           // Gris
-            'BV': '#000080',            // Azul marino
-            'CONANP': '#E4007F'         // Rosa mexicano
+            'M4': '#FFD700', 'SRNMA': '#FF0000', 'PF3': '#006400',
+            'BBC': '#808080', 'BV': '#000080', 'CONANP': '#E4007F'
         };
-        
         const brigadaTypes = [
             { name: 'M4', color: '#FFD700', label: 'M4 - Amarillo brillante' },
             { name: 'SRNMA', color: '#FF0000', label: 'SRNMA - Rojo brillante' },
@@ -663,15 +378,14 @@ Versión 12
             { name: 'BV', color: '#000080', label: 'BV - Azul marino' },
             { name: 'CONANP', color: '#E4007F', label: 'CONANP - Rosa mexicano' }
         ];
-        
-        // ==================== ESTADO DE BRIGADAS ====================
+
         let brigadasData = null;
         let brigadasLayer = null;
         let brigadasLabelMarkers = [];
         let selectedBrigadaTypes = new Set(['M4', 'SRNMA', 'PF3', 'BBC', 'BV', 'CONANP']);
         let brigadasSubmenuExpanded = false;
         let tiposEncontrados = new Set();
-        
+
         // ==================== CAPAS ====================
         const availableLayers = [
             { name: "Límites municipales", url: "https://raw.githubusercontent.com/cemfdurango-betadelta/carto/main/Municipios_Dgo.geojson", color: "#cebb05", type: "polygon" },
@@ -683,57 +397,131 @@ Versión 12
             { name: "Uso de suelo", url: "https://raw.githubusercontent.com/cemfdurango-betadelta/carto/main/USV_VII_Durango.geojson", color: "#7209b7", type: "polygon" },
             { name: "RH Nazas", url: "https://raw.githubusercontent.com/cemfdurango-betadelta/carto/main/260120_RH_NAZAS_AGUANAVAL_GEO.geojson", color: "#63a4ff", type: "point" }
         ];
-        
+
         let activeLayers = {};
         let searchMarker = null;
-        
-        // Función para normalizar texto (quitar acentos, espacios, mayúsculas)
+        let locationMarker = null;
+        let kmlCounter = 0;
+
+        // ==================== UTILIDADES ====================
         function normalizeText(text) {
             if (!text) return '';
-            return text.toString()
-                .trim()
-                .toUpperCase()
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "");
+            return text.toString().trim().toUpperCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         }
-        
-        // Función para diagnosticar tipos en los datos
-        function diagnosticarTipos() {
-            if (!brigadasData) {
-                alert('Primero activa la capa de Brigadas para cargar los datos');
-                return;
-            }
-            
-            const tipos = new Set();
-            const ejemplos = {};
-            
-            brigadasData.features.forEach(f => {
-                const tipo = f.properties?.Tipo || f.properties?.TIPO || f.properties?.tipo || 'SIN_TIPO';
-                tipos.add(tipo);
-                if (!ejemplos[tipo]) {
-                    ejemplos[tipo] = f.properties?.Nombre_Campamento || f.properties?.Nombre || 'N/A';
+        function isTipoSelected(rawTipo) {
+            const t = normalizeText(rawTipo);
+            for (let s of selectedBrigadaTypes) if (normalizeText(s) === t) return true;
+            return false;
+        }
+        function getColorByTipo(rawTipo) {
+            const t = normalizeText(rawTipo);
+            for (let [k, c] of Object.entries(brigadaColors)) if (normalizeText(k) === t) return c;
+            return '#4361ee';
+        }
+
+        // ==================== CONVERSOR A GMS ====================
+        function toDMS(deg, isLat) {
+            const abs = Math.abs(deg);
+            const d = Math.floor(abs);
+            const minFloat = (abs - d) * 60;
+            const m = Math.floor(minFloat);
+            const s = (minFloat - m) * 60;
+            const hemi = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
+            return `d°{String(m).padStart(2,'0')}'s.toFixed(1).padStart(4,'0')"{hemi}`;
+        }
+
+        // ==================== PARSER DE COORDENADAS ====================
+        function parseCoordinateInput(input) {
+            if (!input || !input.trim()) return null;
+            const str = input.trim();
+
+            // Formato decimal con coma, espacio o tabulador
+            // Ej: "25.442, -105.312" | "22.76482 -104.69747" | "22.76482\t-104.69747"
+            const decimalMatch = str.match(/^([+-]?\d+(?:\.\d+)?)[\s,\t]+([+-]?\d+(?:\.\d+)?)$/);
+            if (decimalMatch) {
+                const lat = parseFloat(decimalMatch[1]);
+                const lng = parseFloat(decimalMatch[2]);
+                if (!isNaN(lat) && !isNaN(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    return { lat, lng };
                 }
-            });
-            
-            let mensaje = '🔍 TIPOS ENCONTRADOS EN LOS DATOS:\n\n';
-            Array.from(tipos).sort().forEach(t => {
-                mensaje += `• "${t}" - Ejemplo: ${ejemplos[t]}\n`;
-            });
-            
-            mensaje += '\n\n📊 COMPARACIÓN CON TIPOS CONFIGURADOS:\n';
-            brigadaTypes.forEach(bt => {
-                const encontrado = Array.from(tipos).some(t => normalizeText(t) === normalizeText(bt.name));
-                mensaje += `• ${bt.name}: ${encontrado ? '✅ ENCONTRADO' : '❌ NO ENCONTRADO'}\n`;
-            });
-            
-            alert(mensaje);
-            console.log('Tipos encontrados:', Array.from(tipos));
-            console.log('Ejemplos:', ejemplos);
-            
-            // Actualizar tipos encontrados
-            tiposEncontrados = tipos;
+            }
+
+            // DMS con símbolos y hemisferio
+            // Ej: 22°45'53.4"N 104°41'50.9"W
+            const dmsSymbolMatch = str.match(
+                /(\d+)[°º]\s*(\d+)['′]\s*(\d+(?:\.\d+)?)["″]\s*([NS])\s+(\d+)[°º]\s*(\d+)['′]\s*(\d+(?:\.\d+)?)["″]\s*([EW])/i
+            );
+            if (dmsSymbolMatch) {
+                const latDeg = parseInt(dmsSymbolMatch[1]);
+                const latMin = parseInt(dmsSymbolMatch[2]);
+                const latSec = parseFloat(dmsSymbolMatch[3]);
+                const latHemi = dmsSymbolMatch[4].toUpperCase();
+                const lngDeg = parseInt(dmsSymbolMatch[5]);
+                const lngMin = parseInt(dmsSymbolMatch[6]);
+                const lngSec = parseFloat(dmsSymbolMatch[7]);
+                const lngHemi = dmsSymbolMatch[8].toUpperCase();
+
+                let lat = latDeg + latMin / 60 + latSec / 3600;
+                let lng = lngDeg + lngMin / 60 + lngSec / 3600;
+                if (latHemi === 'S') lat = -lat;
+                if (lngHemi === 'W') lng = -lng;
+
+                if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    return { lat, lng };
+                }
+            }
+
+            // DMS plano con coma
+            // Ej: "22 45 53.4, -104 41 50.9"
+            const dmsCommaMatch = str.match(
+                /^([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)\s*,\s*([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)$/
+            );
+            if (dmsCommaMatch) {
+                const latDeg = parseInt(dmsCommaMatch[1]);
+                const latMin = parseInt(dmsCommaMatch[2]);
+                const latSec = parseFloat(dmsCommaMatch[3]);
+                const lngDeg = parseInt(dmsCommaMatch[4]);
+                const lngMin = parseInt(dmsCommaMatch[5]);
+                const lngSec = parseFloat(dmsCommaMatch[6]);
+
+                let lat = Math.abs(latDeg) + latMin / 60 + latSec / 3600;
+                let lng = Math.abs(lngDeg) + lngMin / 60 + lngSec / 3600;
+                if (latDeg < 0) lat = -lat;
+                if (lngDeg < 0) lng = -lng;
+
+                if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    return { lat, lng };
+                }
+            }
+
+            // NUEVO: DMS plano separado por espacio, sin coma, con signo negativo en longitud
+            // Ej: "23 46 56.2 -105 20 31.1"
+            const dmsSpaceMatch = str.match(
+                /^([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)\s+([+-]?\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)$/
+            );
+            if (dmsSpaceMatch) {
+                const latDeg = parseInt(dmsSpaceMatch[1]);
+                const latMin = parseInt(dmsSpaceMatch[2]);
+                const latSec = parseFloat(dmsSpaceMatch[3]);
+                const lngDeg = parseInt(dmsSpaceMatch[4]);
+                const lngMin = parseInt(dmsSpaceMatch[5]);
+                const lngSec = parseFloat(dmsSpaceMatch[6]);
+
+                let lat = Math.abs(latDeg) + latMin / 60 + latSec / 3600;
+                let lng = Math.abs(lngDeg) + lngMin / 60 + lngSec / 3600;
+                if (latDeg < 0) lat = -lat;
+                if (lngDeg < 0) lng = -lng;
+
+                if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    return { lat, lng };
+                }
+            }
+
+            return null;
         }
-        
+
+        // ==================== LISTA CAPAS ====================
         function loadLayersList() {
             const container = document.getElementById('layersList');
             container.innerHTML = availableLayers.map(layer => {
@@ -741,10 +529,8 @@ Versión 12
                     return `
                         <div class="layer-item" style="flex-wrap: wrap;">
                             <div class="layer-main">
-                                <input type="checkbox" class="layer-checkbox brigadas-main-checkbox" 
-                                       data-url="${layer.url}" 
-                                       data-type="${layer.type}"
-                                       data-isbrigadas="true"
+                                <input type="checkbox" class="layer-checkbox brigadas-main-checkbox"
+                                       data-url="layer.url"data-type="{layer.type}" data-isbrigadas="true"
                                        id="chk_${layer.name.replace(/\s/g, '_')}">
                                 <span class="layer-name">${layer.name}</span>
                                 <button class="submenu-toggle" id="brigadasToggle">▶</button>
@@ -754,36 +540,26 @@ Versión 12
                                     <div class="brigada-type-item">
                                         <div class="brigada-type-color" style="background:${t.color}"></div>
                                         <span class="brigada-type-name">${t.label}</span>
-                                        <input type="checkbox" class="brigada-type-checkbox" 
-                                               data-type="${t.name}" 
-                                               ${selectedBrigadaTypes.has(t.name) ? 'checked' : ''}>
-                                    </div>
-                                `).join('')}
+                                        <input type="checkbox" class="brigada-type-checkbox"
+                                               data-type="${t.name}" ${selectedBrigadaTypes.has(t.name) ? 'checked' : ''}>
+                                    </div>`).join('')}
                                 <button class="select-all-types" id="selectAllBrigadas">✓ Seleccionar todos</button>
                             </div>
-                        </div>
-                    `;
-                } else {
-                    return `
-                        <div class="layer-item">
-                            <div class="layer-color" style="background:${layer.color}"></div>
-                            <input type="checkbox" class="layer-checkbox" 
-                                   data-url="${layer.url}" 
-                                   data-color="${layer.color}" 
-                                   data-type="${layer.type}"
-                                   data-cluster="${layer.cluster || false}"
-                                   data-islocalidades="${layer.isLocalidades || false}"
-                                   id="chk_${layer.name.replace(/\s/g, '_')}">
-                            <label class="layer-name" for="chk_${layer.name.replace(/\s/g, '_')}">${layer.name}</label>
-                        </div>
-                    `;
+                        </div>`;
                 }
+                return `
+                    <div class="layer-item">
+                        <div class="layer-color" style="background:${layer.color}"></div>
+                        <input type="checkbox" class="layer-checkbox"
+                               data-url="layer.url"data-color="{layer.color}" data-type="${layer.type}"
+                               data-cluster="layer.cluster||false"data-islocalidades="{layer.isLocalidades || false}"
+                               id="chk_${layer.name.replace(/\s/g, '_')}">
+                        <label class="layer-name" for="chk_${layer.name.replace(/\s/g, '_')}">${layer.name}</label>
+                    </div>`;
             }).join('');
-            
-            // Configurar toggle del submenú
+
             const toggleBtn = document.getElementById('brigadasToggle');
             const submenu = document.getElementById('brigadasSubmenu');
-            
             if (toggleBtn) {
                 toggleBtn.onclick = (e) => {
                     e.stopPropagation();
@@ -792,77 +568,50 @@ Versión 12
                     toggleBtn.classList.toggle('expanded', brigadasSubmenuExpanded);
                 };
             }
-            
-            // Configurar checkboxes de tipos
             document.querySelectorAll('.brigada-type-checkbox').forEach(cb => {
                 cb.onchange = () => {
                     const tipo = cb.dataset.type;
-                    if (cb.checked) {
-                        selectedBrigadaTypes.add(tipo);
-                    } else {
-                        selectedBrigadaTypes.delete(tipo);
-                    }
-                    
+                    cb.checked ? selectedBrigadaTypes.add(tipo) : selectedBrigadaTypes.delete(tipo);
                     const mainCb = document.querySelector('.brigadas-main-checkbox');
-                    if (mainCb && mainCb.checked) {
-                        refreshBrigadasLayer();
-                    }
+                    if (mainCb && mainCb.checked) refreshBrigadasLayer();
                 };
             });
-            
-            // Botón seleccionar todos
             const selectAllBtn = document.getElementById('selectAllBrigadas');
             if (selectAllBtn) {
                 selectAllBtn.onclick = () => {
                     document.querySelectorAll('.brigada-type-checkbox').forEach(cb => {
-                        cb.checked = true;
-                        selectedBrigadaTypes.add(cb.dataset.type);
+                        cb.checked = true; selectedBrigadaTypes.add(cb.dataset.type);
                     });
                     const mainCb = document.querySelector('.brigadas-main-checkbox');
-                    if (mainCb && mainCb.checked) {
-                        refreshBrigadasLayer();
-                    }
+                    if (mainCb && mainCb.checked) refreshBrigadasLayer();
                 };
             }
-            
-            // Configurar checkbox principal
             const brigadasCb = document.querySelector('.brigadas-main-checkbox');
             if (brigadasCb) {
                 brigadasCb.onchange = () => {
-                    if (brigadasCb.checked) {
-                        loadBrigadasLayer(brigadasCb.dataset.url);
-                    } else {
-                        removeBrigadasLayer();
-                    }
+                    brigadasCb.checked ? loadBrigadasLayer(brigadasCb.dataset.url) : removeBrigadasLayer();
                 };
             }
-            
-            // Otros checkboxes
             document.querySelectorAll('.layer-checkbox:not(.brigadas-main-checkbox)').forEach(cb => {
                 cb.onchange = () => {
                     if (cb.checked) {
-                        loadLayer(cb.dataset.url, cb.dataset.color, cb.dataset.type, 
-                                  cb.dataset.cluster === 'true', 
-                                  false,
-                                  cb.dataset.islocalidades === 'true');
+                        loadLayer(cb.dataset.url, cb.dataset.color, cb.dataset.type,
+                                  cb.dataset.cluster === 'true', false, cb.dataset.islocalidades === 'true');
                     } else {
                         removeLayer(cb.dataset.url);
                     }
                 };
             });
         }
-        
+
+        // ==================== GEOJSON ====================
         function processGeoJSON(data, color, type) {
             const style = {
-                color: color,
-                weight: type === 'line' ? 3 : 2,
-                opacity: 0.8,
-                fillColor: color,
-                fillOpacity: type === 'line' ? 0 : 0.3
+                color: color, weight: type === 'line' ? 3 : 2, opacity: 0.8,
+                fillColor: color, fillOpacity: type === 'line' ? 0 : 0.3
             };
-            
             return L.geoJSON(data, {
-                style: style,
+                style,
                 onEachFeature: (feature, layer) => {
                     if (feature.properties) {
                         let content = '<div style="max-width:250px"><strong>Información</strong><br>';
@@ -875,70 +624,35 @@ Versión 12
                 }
             });
         }
-        
-        // Función mejorada para obtener el tipo normalizado
-        function getNormalizedTipo(properties) {
-            const rawTipo = properties?.Tipo || properties?.TIPO || properties?.tipo || '';
-            return normalizeText(rawTipo);
-        }
-        
-        // Función para verificar si un tipo está seleccionado (comparación flexible)
-        function isTipoSelected(rawTipo) {
-            const tipoNormalizado = normalizeText(rawTipo);
-            
-            // Buscar coincidencia con los tipos seleccionados
-            for (let selectedType of selectedBrigadaTypes) {
-                if (normalizeText(selectedType) === tipoNormalizado) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        
-        // Función para obtener el color según el tipo (comparación flexible)
-        function getColorByTipo(rawTipo) {
-            const tipoNormalizado = normalizeText(rawTipo);
-            
-            for (let [key, color] of Object.entries(brigadaColors)) {
-                if (normalizeText(key) === tipoNormalizado) {
-                    return color;
-                }
-            }
-            return '#4361ee'; // Color por defecto
-        }
-        
+
+        // ==================== BRIGADAS ====================
         function createBrigadasLayer(data) {
-            // Limpiar etiquetas anteriores
             brigadasLabelMarkers.forEach(m => { if (map.hasLayer(m)) map.removeLayer(m); });
             brigadasLabelMarkers = [];
-            
+            if (window._brigadasZoomHandler) {
+                map.off('zoomend', window._brigadasZoomHandler);
+                window._brigadasZoomHandler = null;
+            }
+
             const cluster = L.markerClusterGroup({
-                chunkedLoading: true,
-                maxClusterRadius: 50,
-                disableClusteringAtZoom: 12
+                chunkedLoading: true, maxClusterRadius: 50, disableClusteringAtZoom: 12
             });
-            
-            // Filtrar features por tipos seleccionados (comparación flexible)
+
             const filteredFeatures = data.features.filter(feature => {
                 const rawTipo = feature.properties?.Tipo || feature.properties?.TIPO || feature.properties?.tipo || '';
                 return isTipoSelected(rawTipo);
             });
-            
-            console.log(`📊 Mostrando ${filteredFeatures.length} de ${data.features.length} brigadas`);
-            
             const filteredData = { ...data, features: filteredFeatures };
-            
+
             const geoJson = L.geoJSON(filteredData, {
                 pointToLayer: (feature, latlng) => {
                     const rawTipo = feature.properties?.Tipo || feature.properties?.TIPO || feature.properties?.tipo || '';
                     const markerColor = getColorByTipo(rawTipo);
                     const isBBC = normalizeText(rawTipo) === 'BBC';
-                    
                     return L.circleMarker(latlng, {
                         radius: 7,
                         color: isBBC ? '#000000' : markerColor,
-                        fillColor: markerColor,
-                        fillOpacity: 0.9,
+                        fillColor: markerColor, fillOpacity: 0.9,
                         weight: isBBC ? 2.5 : 2,
                         className: 'brigada-marker-shadow'
                     });
@@ -946,204 +660,166 @@ Versión 12
                 onEachFeature: (feature, layer) => {
                     const nombre = feature.properties.Nombre_Campamento || feature.properties.Nombre || 'Brigada';
                     const rawTipo = feature.properties.Tipo || feature.properties.TIPO || feature.properties.tipo || 'N/A';
-                    const municipio = feature.properties.Municipio || '';
                     const lat = layer.getLatLng().lat;
                     const lng = layer.getLatLng().lng;
-                    
-                    layer.bindTooltip(`${nombre} (${rawTipo})`, { 
-                        permanent: false, 
-                        direction: 'top',
-                        className: 'localidad-tooltip',
-                        offset: [0, -10]
+
+                    layer.bindTooltip(`nombre({rawTipo})`, {
+                        permanent: false, direction: 'top',
+                        className: 'localidad-tooltip', offset: [0, -10]
                     });
-                    
+
                     const labelDiv = L.divIcon({
-                        className: 'brigada-etiqueta',
-                        html: nombre,
+                        className: 'brigada-etiqueta', html: nombre,
                         iconSize: [nombre.length * 7 + 10, 20],
                         iconAnchor: [nombre.length * 3.5, -10]
                     });
-                    
                     const labelMarker = L.marker([lat, lng], {
-                        icon: labelDiv,
-                        interactive: false,
-                        zIndexOffset: 1000
+                        icon: labelDiv, interactive: false, zIndexOffset: 1000
                     });
-                    
                     brigadasLabelMarkers.push(labelMarker);
-                    
-                    let content = `<div style="min-width:200px"><strong>🏕️ ${nombre}</strong><br>`;
-                    content += `<strong>Tipo:</strong> ${rawTipo}<br>`;
-                    if (municipio) content += `<strong>Municipio:</strong> ${municipio}<br>`;
-                    if (feature.properties.Programa) content += `<strong>Programa:</strong> ${feature.properties.Programa}<br>`;
-                    if (feature.properties.Combatientes) content += `<strong>Combatientes:</strong> ${feature.properties.Combatientes}<br>`;
+
+                    let content = `<div style="min-width:260px; max-width:340px; font-size:13px; line-height:1.5;">`;
+                    content += `<div style="font-size:15px; font-weight:700; margin-bottom:6px;">🏕️ ${nombre}</div>`;
+                    content += `<div style="background:#f8fafc; padding:8px; border-radius:8px; margin-bottom:6px;">`;
+                    content += `<div><strong>Tipo:</strong> ${rawTipo}</div>`;
+                    content += `<div><strong>Coordenadas:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</div>`;
+                    content += `</div>`;
+                    const props = feature.properties || {};
+                    const keys = Object.keys(props);
+                    if (keys.length > 0) {
+                        content += `<div style="background:#f1f5f9; padding:8px; border-radius:8px;">`;
+                        keys.forEach(k => {
+                            const v = props[k];
+                            if (v !== null && v !== undefined && v !== '') {
+                                content += `<div style="margin-bottom:3px;"><strong>${k}:</strong> ${v}</div>`;
+                            }
+                        });
+                        content += `</div>`;
+                    }
                     content += `</div>`;
                     layer.bindPopup(content);
                 }
             });
-            
+
             cluster.addLayer(geoJson);
-            
+
             function updateLabels() {
-                const zoom = map.getZoom();
-                const showLabels = zoom >= 10;
-                
+                const showLabels = map.getZoom() >= 10;
                 brigadasLabelMarkers.forEach(marker => {
-                    if (showLabels && !map.hasLayer(marker)) {
-                        marker.addTo(map);
-                    } else if (!showLabels && map.hasLayer(marker)) {
-                        map.removeLayer(marker);
-                    }
+                    if (showLabels && !map.hasLayer(marker)) marker.addTo(map);
+                    else if (!showLabels && map.hasLayer(marker)) map.removeLayer(marker);
                 });
             }
-            
+            window._brigadasZoomHandler = updateLabels;
             map.on('zoomend', updateLabels);
             setTimeout(updateLabels, 500);
-            
             return cluster;
         }
-        
+
         function refreshBrigadasLayer() {
             if (brigadasData) {
-                if (brigadasLayer) {
-                    map.removeLayer(brigadasLayer);
-                }
+                if (brigadasLayer) map.removeLayer(brigadasLayer);
                 brigadasLayer = createBrigadasLayer(brigadasData);
                 brigadasLayer.addTo(map);
                 updateActiveBrigadasEntry();
             }
         }
-        
+
         function updateActiveBrigadasEntry() {
             const url = 'brigadas_layer';
-            const existingEntry = document.getElementById(`act_${url.replace(/[^a-z0-9]/gi, '_')}`);
-            if (existingEntry) {
+            const entry = document.getElementById(`act_${url.replace(/[^a-z0-9]/gi, '_')}`);
+            if (entry) {
                 const count = brigadasData?.features.filter(f => {
                     const rawTipo = f.properties?.Tipo || f.properties?.TIPO || f.properties?.tipo || '';
                     return isTipoSelected(rawTipo);
                 }).length || 0;
-                existingEntry.querySelector('span').innerHTML = `Brigadas (${selectedBrigadaTypes.size} tipos, ${count} campamentos)`;
+                entry.querySelector('span').innerHTML = `Brigadas (${selectedBrigadaTypes.size} tipos, ${count} campamentos)`;
             }
         }
-        
+
         function loadBrigadasLayer(url) {
             if (brigadasLayer) {
                 brigadasLayer.addTo(map);
                 updateActiveBrigadasEntry();
                 return;
             }
-            
             addToActiveList(url, true, 'Brigadas');
-            
-            fetch(url)
-                .then(res => {
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    return res.json();
-                })
-                .then(data => {
-                    brigadasData = data;
-                    
-                    // Diagnosticar tipos encontrados
-                    const tiposEncontrados = new Set();
-                    data.features.forEach(f => {
-                        const tipo = f.properties?.Tipo || f.properties?.TIPO || f.properties?.tipo;
-                        if (tipo) tiposEncontrados.add(tipo);
-                    });
-                    console.log('🔍 Tipos de brigada encontrados en los datos:', Array.from(tiposEncontrados));
-                    
-                    brigadasLayer = createBrigadasLayer(data);
-                    brigadasLayer.addTo(map);
-                    activeLayers[url] = brigadasLayer;
-                    
-                    const entry = document.getElementById(`act_${url.replace(/[^a-z0-9]/gi, '_')}`);
-                    if (entry) {
-                        const count = data.features.filter(f => {
-                            const rawTipo = f.properties?.Tipo || f.properties?.TIPO || f.properties?.tipo || '';
-                            return isTipoSelected(rawTipo);
-                        }).length;
-                        entry.innerHTML = `
-                            <span>Brigadas (${selectedBrigadaTypes.size} tipos, ${count} campamentos)</span>
-                            <button class="remove-layer" onclick="removeBrigadasLayer()">✕</button>
-                        `;
-                    }
-                })
-                .catch(err => {
-                    console.error(err);
-                    const errorDiv = document.getElementById('layerError');
-                    errorDiv.innerText = `Error: ${err.message}`;
-                    errorDiv.style.display = 'block';
-                    setTimeout(() => errorDiv.style.display = 'none', 2000);
-                    
-                    const cb = document.querySelector('.brigadas-main-checkbox');
-                    if (cb) cb.checked = false;
-                    removeBrigadasLayer();
-                });
+            fetch(url).then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            }).then(data => {
+                brigadasData = data;
+                brigadasLayer = createBrigadasLayer(data);
+                brigadasLayer.addTo(map);
+                activeLayers[url] = brigadasLayer;
+                const entry = document.getElementById(`act_${url.replace(/[^a-z0-9]/gi, '_')}`);
+                if (entry) {
+                    const count = data.features.filter(f => {
+                        const rawTipo = f.properties?.Tipo || f.properties?.TIPO || f.properties?.tipo || '';
+                        return isTipoSelected(rawTipo);
+                    }).length;
+                    entry.innerHTML = `
+                        <span>Brigadas (${selectedBrigadaTypes.size} tipos, ${count} campamentos)</span>
+                        <button class="remove-layer" onclick="removeBrigadasLayer()">✕</button>`;
+                }
+            }).catch(err => {
+                console.error(err);
+                const errorDiv = document.getElementById('layerError');
+                errorDiv.innerText = `Error: ${err.message}`;
+                errorDiv.style.display = 'block';
+                setTimeout(() => errorDiv.style.display = 'none', 2000);
+                const cb = document.querySelector('.brigadas-main-checkbox');
+                if (cb) cb.checked = false;
+                removeBrigadasLayer();
+            });
         }
-        
+
         function removeBrigadasLayer() {
             if (brigadasLayer) {
                 map.removeLayer(brigadasLayer);
                 brigadasLabelMarkers.forEach(m => { if (map.hasLayer(m)) map.removeLayer(m); });
                 brigadasLabelMarkers = [];
             }
-            
+            if (window._brigadasZoomHandler) {
+                map.off('zoomend', window._brigadasZoomHandler);
+                window._brigadasZoomHandler = null;
+            }
             const url = 'brigadas_layer';
             const el = document.getElementById(`act_${url.replace(/[^a-z0-9]/gi, '_')}`);
             if (el) el.remove();
-            
             const cb = document.querySelector('.brigadas-main-checkbox');
             if (cb) cb.checked = false;
         }
-        
         window.removeBrigadasLayer = removeBrigadasLayer;
-        
+
+        // ==================== LOCALIDADES ====================
         function processLocalidades(data, color) {
             const cluster = L.markerClusterGroup({
-                chunkedLoading: true,
-                maxClusterRadius: 50,
-                disableClusteringAtZoom: 10
+                chunkedLoading: true, maxClusterRadius: 50, disableClusteringAtZoom: 10
             });
-            
             const markers = [];
-            
             const geoJson = L.geoJSON(data, {
-                pointToLayer: (feature, latlng) => {
-                    return L.circleMarker(latlng, {
-                        radius: 5,
-                        color: color,
-                        fillColor: color,
-                        fillOpacity: 0.8,
-                        weight: 1.5
-                    });
-                },
+                pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+                    radius: 5, color, fillColor: color, fillOpacity: 0.8, weight: 1.5
+                }),
                 onEachFeature: (feature, layer) => {
                     const nombre = feature.properties.NOMBRE || feature.properties.nombre || feature.properties.Nombre || 'Localidad';
                     const lat = layer.getLatLng().lat;
                     const lng = layer.getLatLng().lng;
-                    
-                    layer.bindTooltip(nombre, { 
-                        permanent: false, 
-                        direction: 'top',
-                        className: 'localidad-tooltip',
-                        offset: [0, -8]
+                    layer.bindTooltip(nombre, {
+                        permanent: false, direction: 'top',
+                        className: 'localidad-tooltip', offset: [0, -8]
                     });
-                    
                     const labelDiv = L.divIcon({
-                        className: 'localidad-etiqueta',
-                        html: nombre,
+                        className: 'localidad-etiqueta', html: nombre,
                         iconSize: [nombre.length * 6 + 10, 16],
                         iconAnchor: [nombre.length * 3, -8]
                     });
-                    
                     const labelMarker = L.marker([lat, lng], {
-                        icon: labelDiv,
-                        interactive: false,
-                        zIndexOffset: 1000
+                        icon: labelDiv, interactive: false, zIndexOffset: 1000
                     });
-                    
                     layer._labelMarker = labelMarker;
                     markers.push(labelMarker);
-                    
                     let content = `<div style="min-width:150px"><strong>📍 ${nombre}</strong><br>`;
                     if (feature.properties.POBLACION) content += `<strong>Población:</strong> ${feature.properties.POBLACION}<br>`;
                     if (feature.properties.MUNICIPIO) content += `<strong>Municipio:</strong> ${feature.properties.MUNICIPIO}<br>`;
@@ -1151,92 +827,76 @@ Versión 12
                     layer.bindPopup(content);
                 }
             });
-            
             cluster.addLayer(geoJson);
             cluster._labelMarkers = markers;
-            
-            function updateLabels() {
-                const zoom = map.getZoom();
-                const showLabels = zoom >= 10;
-                
+
+            const zoomHandler = function updateLabels() {
+                const showLabels = map.getZoom() >= 10;
                 markers.forEach(marker => {
-                    if (showLabels && !map.hasLayer(marker)) {
-                        marker.addTo(map);
-                    } else if (!showLabels && map.hasLayer(marker)) {
-                        map.removeLayer(marker);
-                    }
+                    if (showLabels && !map.hasLayer(marker)) marker.addTo(map);
+                    else if (!showLabels && map.hasLayer(marker)) map.removeLayer(marker);
                 });
-            }
-            
-            map.on('zoomend', updateLabels);
-            setTimeout(updateLabels, 500);
-            
+            };
+            cluster._zoomHandler = zoomHandler;
+            map.on('zoomend', zoomHandler);
+            setTimeout(zoomHandler, 500);
             return cluster;
         }
-        
+
+        // ==================== CARGAR CAPA ====================
         function loadLayer(url, color, type, useCluster, isBrigadas, isLocalidades) {
             if (activeLayers[url]) return;
-            
             addToActiveList(url, true, getLayerName(url));
-            
-            fetch(url)
-                .then(res => {
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    return res.json();
-                })
-                .then(data => {
-                    let layer;
-                    if (isLocalidades && useCluster) {
-                        layer = processLocalidades(data, color);
-                    } else {
-                        layer = processGeoJSON(data, color, type);
-                    }
-                    layer.addTo(map);
-                    activeLayers[url] = layer;
-                    addToActiveList(url, false, getLayerName(url));
-                })
-                .catch(err => {
-                    console.error(err);
-                    const errorDiv = document.getElementById('layerError');
-                    errorDiv.innerText = `Error: ${err.message}`;
-                    errorDiv.style.display = 'block';
-                    setTimeout(() => errorDiv.style.display = 'none', 2000);
-                    removeLayer(url);
-                    const cb = document.querySelector(`.layer-checkbox[data-url="${url}"]`);
-                    if (cb) cb.checked = false;
-                });
+            fetch(url).then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            }).then(data => {
+                let layer;
+                if (isLocalidades && useCluster) layer = processLocalidades(data, color);
+                else layer = processGeoJSON(data, color, type);
+                layer.addTo(map);
+                activeLayers[url] = layer;
+                addToActiveList(url, false, getLayerName(url));
+            }).catch(err => {
+                console.error(err);
+                const errorDiv = document.getElementById('layerError');
+                errorDiv.innerText = `Error: ${err.message}`;
+                errorDiv.style.display = 'block';
+                setTimeout(() => errorDiv.style.display = 'none', 2000);
+                removeLayer(url);
+                const cb = document.querySelector(`.layer-checkbox[data-url="${url}"]`);
+                if (cb) cb.checked = false;
+            });
         }
-        
+
         function getLayerName(url) {
             return availableLayers.find(l => l.url === url)?.name || 'Capa';
         }
-        
+
         function addToActiveList(url, loading, displayName) {
             const container = document.getElementById('activeList');
             const id = `act_${url.replace(/[^a-z0-9]/gi, '_')}`;
             if (document.getElementById(id)) return;
-            
             const div = document.createElement('div');
             div.className = 'active-layer';
             div.id = id;
             div.innerHTML = `
                 <span>${displayName}</span>
-                ${loading ? '<div class="spinner"></div>' : `<button class="remove-layer" onclick="removeLayer('${url}')">✕</button>`}
-            `;
+                ${loading ? '<div class="spinner"></div>' : `<button class="remove-layer" onclick="removeLayer('${url}')">✕</button>`}`;
             container.appendChild(div);
         }
-        
+
         window.removeLayer = (url) => {
-            if (url === 'brigadas_layer') {
-                removeBrigadasLayer();
-                return;
-            }
-            
+            if (url === 'brigadas_layer') { removeBrigadasLayer(); return; }
             if (activeLayers[url]) {
                 if (activeLayers[url]._labelMarkers) {
                     activeLayers[url]._labelMarkers.forEach(label => {
                         if (map.hasLayer(label)) map.removeLayer(label);
                     });
+                }
+                if (activeLayers[url]._zoomHandler) {
+                    map.off('zoomend', activeLayers[url]._zoomHandler);
+                    activeLayers[url]._zoomHandler = null;
                 }
                 map.removeLayer(activeLayers[url]);
                 delete activeLayers[url];
@@ -1246,171 +906,140 @@ Versión 12
                 if (cb) cb.checked = false;
             }
         };
-        
-        // ==================== HISTORIAL ====================
-        let history = [];
-        let editingId = null;
-        
-        function loadHistory() {
-            const saved = localStorage.getItem('dg_history_v4');
-            if (saved) {
-                try {
-                    history = JSON.parse(saved);
-                    renderHistory();
-                } catch(e) {}
+
+        // ==================== KML ====================
+        function checkToGeoJSON() {
+            if (typeof toGeoJSON === 'undefined') {
+                const errorDiv = document.getElementById('kmlError');
+                errorDiv.innerText = 'Error: librería toGeoJSON no cargada. Recarga la página.';
+                errorDiv.style.display = 'block';
+                return false;
             }
+            return true;
         }
-        
-        function saveHistory() {
-            localStorage.setItem('dg_history_v4', JSON.stringify(history));
-            renderHistory();
-        }
-        
-        function addToHistory(lat, lng, label) {
-            const id = Date.now();
-            const defaultLabel = label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-            history = [{ id, lat, lng, label: defaultLabel }, ...history.filter(h => !(Math.abs(h.lat - lat) < 0.0001 && Math.abs(h.lng - lng) < 0.0001))];
-            if (history.length > 25) history = history.slice(0, 25);
-            saveHistory();
-        }
-        
-        function deleteHistoryItem(id) {
-            history = history.filter(h => h.id !== id);
-            saveHistory();
-        }
-        
-        function clearHistory() {
-            if (confirm('¿Eliminar todos los lugares guardados?')) {
-                history = [];
-                saveHistory();
-            }
-        }
-        
-        function updateLabel(id, newLabel) {
-            const item = history.find(h => h.id === id);
-            if (item && newLabel?.trim()) {
-                item.label = newLabel.trim();
-                saveHistory();
-            }
-            editingId = null;
-        }
-        
-        function zoomTo(lat, lng, label) {
-            map.setView([lat, lng], 14);
-            
-            const crossIcon = L.divIcon({
-                className: 'search-marker-cross',
-                html: '<div style="position: relative; width: 30px; height: 30px;"><div style="position: absolute; top: 14px; left: 0; width: 30px; height: 2px; background: white; box-shadow: 0 0 3px black;"></div><div style="position: absolute; top: 0; left: 14px; width: 2px; height: 30px; background: white; box-shadow: 0 0 3px black;"></div></div>',
-                iconSize: [30, 30],
-                iconAnchor: [15, 15]
-            });
-            
-            if (searchMarker) {
-                map.removeLayer(searchMarker);
-            }
-            
-            searchMarker = L.marker([lat, lng], { icon: crossIcon }).addTo(map);
-            searchMarker.bindPopup(`📍 ${label}`).openPopup();
-        }
-        
-        function renderHistory() {
-            const container = document.getElementById('historyList');
-            if (!container) return;
-            
-            if (history.length === 0) {
-                container.innerHTML = '<div class="empty-history">📭 No hay lugares guardados<br>Busca coordenadas o usa tu ubicación</div>';
-                return;
-            }
-            
-            container.innerHTML = history.map(item => {
-                if (editingId === item.id) {
-                    return `
-                        <div class="history-item" style="flex-wrap:wrap">
-                            <input type="text" class="edit-label-input" id="editInput-${item.id}" value="${escapeHtml(item.label)}" style="width:100%">
-                            <div style="display:flex; gap:6px; margin-top:8px; width:100%">
-                                <button class="icon-btn" onclick="saveEdit(${item.id})" style="flex:1; background:#10b981; color:white">💾 Guardar</button>
-                                <button class="icon-btn" onclick="cancelEdit()" style="flex:1; background:#e2e8f0">Cancelar</button>
-                            </div>
-                        </div>
-                    `;
+
+        function addKmlLayer(geojson, name) {
+            const kmlId = `kml_${++kmlCounter}`;
+            const layer = L.geoJSON(geojson, {
+                style: { color: '#ff6600', weight: 2, opacity: 0.8, fillOpacity: 0.3 },
+                pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+                    radius: 6, color: '#ff6600', fillColor: '#ff6600', fillOpacity: 0.8, weight: 2
+                }),
+                onEachFeature: (feature, lyr) => {
+                    if (feature.properties) {
+                        let c = `<div style="max-width:250px"><strong>${feature.properties.name || 'Elemento KML'}</strong><br>`;
+                        Object.entries(feature.properties).forEach(([k, v]) => {
+                            if (v && k !== 'name' && typeof v !== 'object') c += `<strong>${k}:</strong> ${v}<br>`;
+                        });
+                        c += `</div>`;
+                        lyr.bindPopup(c);
+                    }
                 }
-                return `
-                    <div class="history-item" onclick="zoomTo(${item.lat}, ${item.lng}, '${escapeHtml(item.label)}')">
-                        <div class="history-info">
-                            <div class="history-label">📍 ${escapeHtml(item.label)}</div>
-                            <div class="history-coords">${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}</div>
-                        </div>
-                        <div class="history-actions">
-                            <button class="icon-btn" onclick="event.stopPropagation(); startEdit(${item.id})" title="Editar etiqueta">✏️</button>
-                            <button class="icon-btn" onclick="event.stopPropagation(); deleteHistoryItem(${item.id})" title="Eliminar">🗑️</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            });
+            layer.addTo(map);
+            activeLayers[kmlId] = layer;
+            addToActiveList(kmlId, false, `KML: ${name}`);
+            try {
+                const bounds = layer.getBounds();
+                if (bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30] });
+            } catch (e) {}
         }
-        
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+
+        function handleKmlFile(file) {
+            if (!checkToGeoJSON()) return;
+            const errorDiv = document.getElementById('kmlError');
+            errorDiv.style.display = 'none';
+            const name = file.name.replace(/\.(kml|kmz)$/i, '');
+
+            if (/\.kmz$/i.test(file.name)) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    JSZip.loadAsync(e.target.result).then(zip => {
+                        const kmlEntry = Object.keys(zip.files).find(f => f.toLowerCase().endsWith('.kml'));
+                        if (!kmlEntry) throw new Error('No se encontró archivo .kml dentro del KMZ');
+                        return zip.files[kmlEntry].async('string');
+                    }).then(kmlText => {
+                        const kml = new DOMParser().parseFromString(kmlText, 'text/xml');
+                        const geojson = toGeoJSON.kml(kml);
+                        addKmlLayer(geojson, name);
+                    }).catch(err => {
+                        errorDiv.innerText = `Error KMZ: ${err.message}`;
+                        errorDiv.style.display = 'block';
+                    });
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const kml = new DOMParser().parseFromString(e.target.result, 'text/xml');
+                        const geojson = toGeoJSON.kml(kml);
+                        addKmlLayer(geojson, name);
+                    } catch (err) {
+                        errorDiv.innerText = `Error KML: ${err.message}`;
+                        errorDiv.style.display = 'block';
+                    }
+                };
+                reader.readAsText(file);
+            }
         }
-        
-        window.zoomTo = zoomTo;
-        window.deleteHistoryItem = deleteHistoryItem;
-        window.startEdit = (id) => { editingId = id; renderHistory(); };
-        window.saveEdit = (id) => {
-            const input = document.getElementById(`editInput-${id}`);
-            if (input) updateLabel(id, input.value);
-        };
-        window.cancelEdit = () => { editingId = null; renderHistory(); };
-        
+
+        function handleKmlUrl(url) {
+            if (!checkToGeoJSON()) return;
+            const errorDiv = document.getElementById('kmlError');
+            errorDiv.style.display = 'none';
+            const name = url.split('/').pop().replace(/\.(kml|kmz)$/i, '') || 'URL';
+            fetch(url).then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.arrayBuffer();
+            }).then(buf => {
+                if (/\.kmz$/i.test(url)) {
+                    return JSZip.loadAsync(buf).then(zip => {
+                        const kmlEntry = Object.keys(zip.files).find(f => f.toLowerCase().endsWith('.kml'));
+                        if (!kmlEntry) throw new Error('No se encontró .kml en KMZ');
+                        return zip.files[kmlEntry].async('string');
+                    });
+                }
+                return new TextDecoder().decode(buf);
+            }).then(kmlText => {
+                const kml = new DOMParser().parseFromString(kmlText, 'text/xml');
+                const geojson = toGeoJSON.kml(kml);
+                addKmlLayer(geojson, name);
+            }).catch(err => {
+                errorDiv.innerText = `Error: ${err.message}`;
+                errorDiv.style.display = 'block';
+            });
+        }
+
         // ==================== GEOLOCALIZACIÓN ====================
-        let locationMarker = null;
-        
         function getMyLocation() {
             const errorDiv = document.getElementById('locationError');
             errorDiv.style.display = 'none';
-            
             if (!navigator.geolocation) {
                 errorDiv.innerText = 'Geolocalización no soportada';
                 errorDiv.style.display = 'block';
                 return;
             }
-            
             const btn = document.getElementById('myLocationBtn');
             const original = btn.innerText;
             btn.innerText = '📍 Localizando...';
             btn.disabled = true;
-            
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
                     const { latitude: lat, longitude: lng } = pos.coords;
-                    
                     if (locationMarker) map.removeLayer(locationMarker);
                     locationMarker = L.marker([lat, lng], {
                         icon: L.divIcon({ className: 'location-marker', iconSize: [16, 16] })
                     }).addTo(map);
                     locationMarker.bindPopup('<strong>📍 Tu ubicación actual</strong>').openPopup();
                     map.setView([lat, lng], 14);
-                    
-                    addToHistory(lat, lng, 'Mi ubicación');
                     document.getElementById('coordInput').value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-                    
-                    if (searchMarker) map.removeLayer(searchMarker);
-                    const crossIcon = L.divIcon({
-                        className: 'search-marker-cross',
-                        html: '<div style="position: relative; width: 30px; height: 30px;"><div style="position: absolute; top: 14px; left: 0; width: 30px; height: 2px; background: white; box-shadow: 0 0 3px black;"></div><div style="position: absolute; top: 0; left: 14px; width: 2px; height: 30px; background: white; box-shadow: 0 0 3px black;"></div></div>',
-                        iconSize: [30, 30],
-                        iconAnchor: [15, 15]
-                    });
-                    searchMarker = L.marker([lat, lng], { icon: crossIcon }).addTo(map);
-                    
                     btn.innerText = original;
                     btn.disabled = false;
                 },
                 (err) => {
                     let msg = 'Error: ';
-                    switch(err.code) {
+                    switch (err.code) {
                         case 1: msg += 'Permiso denegado'; break;
                         case 2: msg += 'Ubicación no disponible'; break;
                         case 3: msg += 'Tiempo de espera agotado'; break;
@@ -1424,169 +1053,194 @@ Versión 12
                 { enableHighAccuracy: true, timeout: 10000 }
             );
         }
-        
-        // ==================== PANEL DESLIZABLE ====================
+
+        // ==================== PANELES ====================
         const panel = document.getElementById('panel');
         const fabBtn = document.getElementById('fabBtn');
         const handle = document.getElementById('handle');
+        const sidePanel = document.getElementById('sidePanel');
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const closeSideBtn = document.getElementById('closeSideBtn');
+
         let panelState = 'collapsed';
+
+        function setPanelState(state) {
+            panelState = state;
+            panel.classList.remove('collapsed', 'half', 'expanded');
+            panel.classList.add(state);
+            panel.style.transform = '';
+            void panel.offsetHeight;
+        }
+
+        fabBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (panelState === 'collapsed') setPanelState('half');
+            else if (panelState === 'half') setPanelState('expanded');
+            else setPanelState('collapsed');
+        });
+
         let isDragging = false;
         let startY = 0;
         let startTranslateY = 0;
-        
-        function getCurrentTranslateY() {
-            const transform = panel.style.transform;
-            if (transform && transform.includes('translateY')) {
-                const match = transform.match(/translateY\(([^)]+)\)/);
-                if (match) {
-                    const val = match[1];
-                    if (val === '0') return 0;
-                    const num = parseFloat(val);
-                    if (!isNaN(num)) return num;
-                }
-            }
-            if (panel.classList.contains('collapsed')) return window.innerHeight - 56;
-            if (panel.classList.contains('half')) return window.innerHeight * 0.55;
-            return 0;
-        }
-        
-        function snapToState(y) {
-            const maxY = window.innerHeight - 56;
-            const halfY = window.innerHeight * 0.55;
-            const threshold = 50;
-            
-            if (y <= threshold) {
-                setPanelState('expanded');
-            } else if (y >= maxY - threshold) {
-                setPanelState('collapsed');
-            } else if (Math.abs(y - halfY) < threshold) {
-                setPanelState('half');
-            } else if (y < halfY) {
-                setPanelState('expanded');
-            } else {
-                setPanelState('collapsed');
-            }
-        }
-        
-        function setPanelState(state) {
-            panel.classList.remove('collapsed', 'half', 'expanded');
-            panel.classList.add(state);
-            panelState = state;
-            panel.style.transform = '';
-        }
-        
+
         function onPointerStart(e) {
+            if (e.target.closest('button')) return;
             e.preventDefault();
             isDragging = true;
-            startY = e.clientY;
-            startTranslateY = getCurrentTranslateY();
+            startY = e.clientY !== undefined ? e.clientY : e.touches[0].clientY;
+            const rect = panel.getBoundingClientRect();
+            startTranslateY = rect.top;
             panel.style.transition = 'none';
-            
             document.addEventListener('mousemove', onPointerMove);
             document.addEventListener('mouseup', onPointerEnd);
             document.addEventListener('touchmove', onPointerMove, { passive: false });
             document.addEventListener('touchend', onPointerEnd);
         }
-        
+
         function onPointerMove(e) {
             if (!isDragging) return;
             e.preventDefault();
-            
-            const currentY = e.clientY;
-            const delta = currentY - startY;
-            let newY = startTranslateY + delta;
-            
-            const maxY = window.innerHeight - 56;
-            newY = Math.max(0, Math.min(maxY, newY));
-            
-            panel.style.transform = `translateY(${newY}px)`;
+            const clientY = e.clientY !== undefined ? e.clientY : e.touches[0].clientY;
+            const delta = clientY - startY;
+            let newTop = startTranslateY + delta;
+            const vh = window.innerHeight;
+            const maxTop = vh - 56;
+            newTop = Math.max(0, Math.min(maxTop, newTop));
+            const panelH = panel.getBoundingClientRect().height;
+            const translateY = newTop - (vh - panelH);
+            panel.style.transform = `translateY(${translateY}px)`;
         }
-        
+
         function onPointerEnd() {
             if (!isDragging) return;
             isDragging = false;
             panel.style.transition = '';
-            
-            const currentY = getCurrentTranslateY();
-            snapToState(currentY);
-            
+            const rect = panel.getBoundingClientRect();
+            const top = rect.top;
+            const vh = window.innerHeight;
+            const maxTop = vh - 56;
+            const halfTop = vh * 0.55;
+            const threshold = 60;
+            if (top <= threshold) setPanelState('expanded');
+            else if (top >= maxTop - threshold) setPanelState('collapsed');
+            else if (Math.abs(top - halfTop) < threshold) setPanelState('half');
+            else if (top < halfTop) setPanelState('expanded');
+            else setPanelState('collapsed');
             document.removeEventListener('mousemove', onPointerMove);
             document.removeEventListener('mouseup', onPointerEnd);
             document.removeEventListener('touchmove', onPointerMove);
             document.removeEventListener('touchend', onPointerEnd);
         }
-        
+
         handle.addEventListener('mousedown', onPointerStart);
         handle.addEventListener('touchstart', (e) => {
+            if (e.target.closest('button')) return;
             e.preventDefault();
             onPointerStart(e.touches[0]);
+        }, { passive: false });
+
+        setPanelState('collapsed');
+
+        hamburgerBtn.addEventListener('click', () => {
+            sidePanel.classList.add('open');
         });
-        
-        fabBtn.onclick = () => {
-            if (panelState === 'collapsed') setPanelState('half');
-            else if (panelState === 'half') setPanelState('expanded');
-            else setPanelState('collapsed');
-        };
-        
-        // ==================== MAPAS BASE ====================
+        closeSideBtn.addEventListener('click', () => {
+            sidePanel.classList.remove('open');
+        });
+
+        // ==================== CLONAR CONTENIDO ====================
+        function relocateContent() {
+            const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+            const sideContent = document.getElementById('sideContent');
+            const mobileContent = document.getElementById('mobileContent');
+            if (isDesktop) {
+                if (mobileContent.children.length > 0) {
+                    while (mobileContent.firstChild) {
+                        sideContent.appendChild(mobileContent.firstChild);
+                    }
+                }
+            } else {
+                if (sideContent.children.length > 0) {
+                    while (sideContent.firstChild) {
+                        mobileContent.appendChild(sideContent.firstChild);
+                    }
+                }
+            }
+        }
+        window.addEventListener('resize', relocateContent);
+        setTimeout(relocateContent, 0);
+
+        // ==================== MAPAS BASE (botones) ====================
         document.querySelectorAll('.base-btn').forEach(btn => {
             btn.onclick = () => {
                 const base = btn.dataset.base;
-                Object.values(baseMaps).forEach(t => map.removeLayer(t));
+                Object.values(baseMaps).forEach(t => {
+                    if (map.hasLayer(t)) map.removeLayer(t);
+                });
                 baseMaps[base].addTo(map);
+                currentBaseLayer = baseMaps[base];
                 document.querySelectorAll('.base-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
             };
         });
-        
+
         // ==================== BÚSQUEDA ====================
         document.getElementById('searchBtn').onclick = () => {
             const input = document.getElementById('coordInput').value;
-            const parts = input.split(',').map(p => parseFloat(p.trim()));
-            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) && 
-                Math.abs(parts[0]) <= 90 && Math.abs(parts[1]) <= 180) {
-                
-                map.setView([parts[0], parts[1]], 14);
-                
+            const parsed = parseCoordinateInput(input);
+
+            if (parsed) {
+                map.setView([parsed.lat, parsed.lng], 14);
                 const crossIcon = L.divIcon({
                     className: 'search-marker-cross',
                     html: '<div style="position: relative; width: 30px; height: 30px;"><div style="position: absolute; top: 14px; left: 0; width: 30px; height: 2px; background: white; box-shadow: 0 0 3px black;"></div><div style="position: absolute; top: 0; left: 14px; width: 2px; height: 30px; background: white; box-shadow: 0 0 3px black;"></div></div>',
-                    iconSize: [30, 30],
-                    iconAnchor: [15, 15]
+                    iconSize: [30, 30], iconAnchor: [15, 15]
                 });
-                
-                if (searchMarker) {
-                    map.removeLayer(searchMarker);
-                }
-                
-                searchMarker = L.marker([parts[0], parts[1]], { icon: crossIcon }).addTo(map);
-                
-                const label = `${parts[0].toFixed(5)}, ${parts[1].toFixed(5)}`;
-                searchMarker.bindPopup(`📍 ${label}`).openPopup();
-                
-                addToHistory(parts[0], parts[1], label);
+                if (searchMarker) map.removeLayer(searchMarker);
+                searchMarker = L.marker([parsed.lat, parsed.lng], { icon: crossIcon }).addTo(map);
+
+                // Mostrar AMBAS representaciones: decimal y GMS
+                const decStr = `${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)}`;
+                const dmsStr = `${toDMS(parsed.lat, true)} ${toDMS(parsed.lng, false)}`;
+                searchMarker.bindPopup(
+                    `<div style="font-size:13px; line-height:1.5;">
+                        <strong>📍 Coordenadas</strong><br>
+                        <strong>Decimal:</strong> ${decStr}<br>
+                        <strong>GMS:</strong> ${dmsStr}
+                    </div>`
+                ).openPopup();
+
+                // NO se modifica el input (se conserva lo que escribió el usuario)
             } else {
-                alert('Formato inválido. Use: latitud, longitud (Ej: 24.8295, -104.8555)');
+                alert('Formato no reconocido.\n\nFormatos aceptados:\n• 25.442, -105.312\n• 22.76482 -104.69747\n• 22.76482\t-104.69747\n• 22°45\'53.4"N 104°41\'50.9"W\n• 22 45 53.4, -104 41 50.9\n• 23 46 56.2 -105 20 31.1');
             }
         };
-        
         document.getElementById('myLocationBtn').onclick = getMyLocation;
-        document.getElementById('clearAllBtn').onclick = clearHistory;
-        
-        // ==================== DIAGNÓSTICO ====================
-        document.getElementById('diagnosticBtn').onclick = diagnosticarTipos;
-        
-        // ==================== GUARDAR CONFIGURACIÓN ====================
+
+        // ==================== KML EVENTOS ====================
+        document.getElementById('kmlFileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleKmlFile(file);
+            e.target.value = '';
+        });
+        document.getElementById('kmlUrlBtn').addEventListener('click', () => {
+            const url = document.getElementById('kmlUrlInput').value.trim();
+            if (!url) { alert('Ingresa una URL .kml o .kmz'); return; }
+            handleKmlUrl(url);
+            document.getElementById('kmlUrlInput').value = '';
+        });
+
+        // ==================== GUARDAR CONFIG ====================
         document.getElementById('saveConfigBtn').onclick = () => {
             localStorage.setItem('dg_config_v4', JSON.stringify({
-                center: map.getCenter(),
-                zoom: map.getZoom(),
+                center: map.getCenter(), zoom: map.getZoom(),
                 base: document.querySelector('.base-btn.active')?.dataset.base || 'osm',
                 brigadaTypes: Array.from(selectedBrigadaTypes)
             }));
             alert('✅ Configuración guardada');
         };
-        
+
         function loadConfig() {
             const saved = localStorage.getItem('dg_config_v4');
             if (saved) {
@@ -1597,23 +1251,20 @@ Versión 12
                         const btn = document.querySelector(`.base-btn[data-base="${cfg.base}"]`);
                         if (btn) btn.click();
                     }
-                    if (cfg.brigadaTypes) {
-                        selectedBrigadaTypes = new Set(cfg.brigadaTypes);
-                    }
-                } catch(e) {}
+                    if (cfg.brigadaTypes) selectedBrigadaTypes = new Set(cfg.brigadaTypes);
+                } catch (e) {}
             }
         }
-        
+
         // ==================== INICIALIZAR ====================
         loadConfig();
         loadLayersList();
-        loadHistory();
-        
+
         document.getElementById('coordInput').addEventListener('keypress', (e) => {
             if (e.key === 'Enter') document.getElementById('searchBtn').click();
         });
-        
-        console.log('✅ Geoportal Durango - Con diagnóstico de tipos de brigada');
+
+        console.log('✅ Geoportal Durango - OpenTopoMap + KML + Brigadas + Parser multi-formato + Popup decimal/GMS');
     </script>
 </body>
 </html>
